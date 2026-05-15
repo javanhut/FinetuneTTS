@@ -10,7 +10,7 @@ dependencies = [
   "soundfile>=0.13.1",
   "torch>=2.11.0",
   "torchaudio>=2.11.0",
-  "transformers>=4.56",
+  "transformers==4.52.3",
   "uvicorn>=0.47.0",
 ]
 [[tool.uv.index]]

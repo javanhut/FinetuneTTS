@@ -1,10 +1,10 @@
 # tts_worker.py — Python inference sidecar. One process, model pinned in VRAM.
-import io, threading, torch, soundfile as sf
+import io, os, threading, torch, soundfile as sf
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import Response
 from pydantic import BaseModel
 from transformers import CsmForConditionalGeneration, AutoProcessor
-import os
 
 MODEL_DIR = os.environ.get(
     "CSM_MODEL_DIR",
@@ -12,14 +12,25 @@ MODEL_DIR = os.environ.get(
 )
 device, dtype = "cuda", torch.float16
 
-model = CsmForConditionalGeneration.from_pretrained(MODEL_DIR, torch_dtype=dtype).to(
-    device
-)
-model.eval()
-processor = AutoProcessor.from_pretrained(MODEL_DIR)
+model: CsmForConditionalGeneration | None = None
+processor: AutoProcessor | None = None
 _gpu_lock = threading.Lock()  # one GPU; serialize access
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global model, processor
+    model = CsmForConditionalGeneration.from_pretrained(
+        MODEL_DIR, torch_dtype=dtype
+    ).to(device)
+    model.eval()
+    processor = AutoProcessor.from_pretrained(MODEL_DIR)
+    yield
+    model = None
+    processor = None
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 class TTSRequest(BaseModel):
