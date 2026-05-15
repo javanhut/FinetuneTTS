@@ -1,0 +1,52 @@
+[package]
+name = "csm-tts"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Single-binary CSM TTS inference server (Rust + Candle)"
+
+[[bin]]
+name = "csm-tts"
+path = "src/main.rs"
+
+[features]
+default = ["cuda"]
+cuda = ["candle-core/cuda", "candle-nn/cuda", "candle-transformers/cuda"]
+metal = ["candle-core/metal", "candle-nn/metal", "candle-transformers/metal"]
+cpu = []
+
+[dependencies]
+# Pure-Rust ML. CUDA via cudarc, CPU fallback, optional Metal.
+candle-core = "0.8"
+candle-nn = "0.8"
+candle-transformers = "0.8"
+
+# HF tokenizers — pure Rust, loads tokenizer.json directly.
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
+
+# HTTP gateway.
+axum = "0.7"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync"] }
+
+# Serialization, config, errors, logging.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+thiserror = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# CLI flags + WAV encoding.
+clap = { version = "4", features = ["derive", "env"] }
+hound = "3.5"
+rand = "0.8"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"
+panic = "abort"
+
+[profile.dev]
+opt-level = 1

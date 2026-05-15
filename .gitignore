@@ -11,3 +11,6 @@ wheels/
 
 # Model archives (unpacked dir is tracked via LFS instead)
 models/*.zip
+
+# Rust build output
+/target
