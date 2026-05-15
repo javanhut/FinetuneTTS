@@ -1,0 +1,11 @@
+{
+  "bos_token_id": 128000,
+  "depth_decoder_max_new_tokens": 31,
+  "depth_decoder_min_new_tokens": 31,
+  "depth_decoder_temperature": 0.9,
+  "do_sample": true,
+  "max_new_tokens": 125,
+  "pad_token_id": 128002,
+  "temperature": 0.9,
+  "transformers_version": "4.52.3"
+}
