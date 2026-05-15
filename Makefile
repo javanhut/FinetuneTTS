@@ -72,7 +72,7 @@ audio: build  ## end-to-end: start server, POST /v1/tts, save WAV to /tmp/csm-ou
 	 echo "→ POST /v1/tts (this is slow on CPU dev — ~30s for 1s of audio)"; \
 	 curl -s --max-time 600 -X POST http://$(BIND)/v1/tts \
 	     -H 'Content-Type: application/json' \
-	     -d '{"text":"hello world","speaker":0}' \
+	     -d '{"text":"hello world. This is a test","speaker":0}' \
 	     -o $(WAV_OUT) -w 'http=%{http_code} size=%{size_download} time=%{time_total}s\n'; \
 	 echo "→ saved $(WAV_OUT)"; \
 	 file $(WAV_OUT)
