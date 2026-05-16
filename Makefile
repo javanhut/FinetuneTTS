@@ -1,8 +1,8 @@
 # csm-tts test + build orchestration.
-# Defaults to CPU because the dev box may not have CUDA. Override with FEATURES.
+# Defaults to CUDA. Override with FEATURES=cpu or FEATURES=metal for other targets.
 
 CARGO        := cargo
-FEATURES     := cpu                 # one of: cpu, cuda, metal
+FEATURES     := cuda                # one of: cpu, cuda, metal
 CARGO_FLAGS  := --no-default-features --features $(FEATURES)
 BIND         := 127.0.0.1:8090
 MODEL_DIR    := models/sesame_csm_merged
@@ -25,16 +25,16 @@ help:  ## list available targets
 # ───────────────────────── build ───────────────────────────────────────────
 
 .PHONY: build
-build:  ## dev build (FEATURES=cpu by default; override e.g. FEATURES=cuda)
+build:  ## dev build (FEATURES=cuda by default; override e.g. FEATURES=cpu)
 	$(CARGO) build $(CARGO_FLAGS)
 
 .PHONY: release
 release:  ## release build with fat LTO; binary at target/release/csm-tts
 	$(CARGO) build --release $(CARGO_FLAGS)
 
-.PHONY: cuda
-cuda:  ## release build with CUDA feature (requires CUDA toolkit)
-	$(CARGO) build --release --features cuda
+.PHONY: cpu
+cpu:  ## release build forcing the CPU feature
+	$(CARGO) build --release --no-default-features --features cpu
 
 .PHONY: check
 check:  ## fast type-check; no codegen
@@ -52,7 +52,7 @@ test:  ## unit tests (silence trim, sampling primitives)
 
 .PHONY: smoke
 smoke: build  ## load checkpoint + exercise backbone, depth, mimi forward
-	RUST_LOG=info $(BIN_DEV) --cpu --smoke
+	RUST_LOG=info $(BIN_DEV) --smoke
 
 .PHONY: parity
 parity:  ## Python oracle: dump bit-exact reference values from HF transformers
@@ -62,14 +62,14 @@ parity:  ## Python oracle: dump bit-exact reference values from HF transformers
 .PHONY: audio
 audio: build  ## end-to-end: start server, POST /v1/tts, save WAV to /tmp/csm-out.wav
 	@echo "→ starting server on $(BIND) (log: $(SERVER_LOG))"
-	@RUST_LOG=info $(BIN_DEV) --cpu --bind $(BIND) > $(SERVER_LOG) 2>&1 & \
+	@RUST_LOG=info $(BIN_DEV) --bind $(BIND) > $(SERVER_LOG) 2>&1 & \
 	 SERVER_PID=$$!; \
 	 trap "kill $$SERVER_PID 2>/dev/null" EXIT INT TERM; \
 	 for i in 1 2 3 4 5 6 7 8 9 10; do \
 	   curl -fs --max-time 1 http://$(BIND)/healthz >/dev/null 2>&1 && break; \
 	   sleep 1; \
 	 done; \
-	 echo "→ POST /v1/tts (this is slow on CPU dev — ~30s for 1s of audio)"; \
+	 echo "→ POST /v1/tts"; \
 	 curl -s --max-time 600 -X POST http://$(BIND)/v1/tts \
 	     -H 'Content-Type: application/json' \
 	     -d '{"text":"hello world. This is a test","speaker":0}' \
@@ -84,7 +84,7 @@ validate: test smoke parity  ## run every test layer except end-to-end audio
 
 .PHONY: serve
 serve: build  ## run the server in the foreground (override BIND to change addr)
-	RUST_LOG=info $(BIN_DEV) --cpu --bind $(BIND)
+	RUST_LOG=info $(BIN_DEV) --bind $(BIND)
 
 .PHONY: serve-release
 serve-release: release  ## run the release binary in the foreground
